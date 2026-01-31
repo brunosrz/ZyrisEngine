@@ -1,5 +1,5 @@
 /**************************************************************************/
-/*  virtual_joystick_editor_plugin.cpp                                    */
+/*  virtual_device.h                                                      */
 /**************************************************************************/
 /*                         This file is part of:                          */
 /*                             GODOT ENGINE                               */
@@ -28,51 +28,69 @@
 /* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
 /**************************************************************************/
 
-#include "virtual_joystick_editor_plugin.h"
+#pragma once
 
-#include "core/object/callable_mp.h"
-#include "editor/scene/canvas_item_editor_plugin.h"
-#include "editor/themes/editor_scale.h"
-#include "scene/gui/virtual_joystick.h"
+#include "scene/gui/control.h"
 
-void VirtualJoystickEditorPlugin::edit(Object *p_object) {
-	if (virtual_joystick) {
-		virtual_joystick->disconnect(SceneStringName(draw), callable_mp(CanvasItemEditor::get_singleton(), &CanvasItemEditor::update_viewport));
-	}
+class VirtualDevice : public Control {
+	GDCLASS(VirtualDevice, Control);
 
-	virtual_joystick = Object::cast_to<VirtualJoystick>(p_object);
+public:
+	enum VisibilityMode {
+		VISIBILITY_ALWAYS,
+		VISIBILITY_TOUCHSCREEN_ONLY,
+	};
 
-	if (virtual_joystick) {
-		virtual_joystick->connect(SceneStringName(draw), callable_mp(CanvasItemEditor::get_singleton(), &CanvasItemEditor::update_viewport));
-	}
-	CanvasItemEditor::get_singleton()->update_viewport();
-}
+private:
+	int device = 0;
+	VisibilityMode visibility_mode = VISIBILITY_ALWAYS;
+	BitField<MouseButtonMask> action_mask = MouseButtonMask::LEFT;
 
-bool VirtualJoystickEditorPlugin::handles(Object *p_object) const {
-	return Object::cast_to<VirtualJoystick>(p_object) != nullptr;
-}
+protected:
+	// Touch state - accessible to subclasses for custom handling
+	int current_touch_index = -1; // -1 means no touch
+	bool pressed = false;
+	bool hovering = false;
 
-void VirtualJoystickEditorPlugin::forward_canvas_draw_over_viewport(Control *p_viewport_control) {
-	if (!virtual_joystick || !virtual_joystick->is_visible_in_tree()) {
-		return;
-	}
+	// Common properties matching BaseButton for familiarity
 
-	Transform2D xform = CanvasItemEditor::get_singleton()->get_canvas_transform() * virtual_joystick->get_screen_transform();
+	virtual void _update_theme_item_cache() override;
 
-	Vector2 center = virtual_joystick->get_joystick_position();
-	float base_radius = virtual_joystick->get_joystick_size() * 0.5f;
+	void _notification(int p_what);
+	void _on_input_type_changed(int p_type);
+	static void _bind_methods();
 
-	float clampzone_radius = base_radius * virtual_joystick->get_clampzone_ratio();
-	float deadzone_radius = clampzone_radius * virtual_joystick->get_deadzone_ratio();
+	// Input handling core
+	virtual void gui_input(const Ref<InputEvent> &p_event) override;
 
-	// NOTE: This color is copied from Camera2DEditor::forward_canvas_draw_over_viewport.
-	// We may want to unify them somehow in the future.
-	Color clampzone_color = Color(1, 1, 0.25, 0.63);
-	Color deadzone_color = Color(1, 1, 0.25, 0.63);
+	// virtual hooks for subclasses
+	virtual void _on_touch_down(int p_index, const Vector2 &p_pos);
+	virtual void _on_touch_up(int p_index, const Vector2 &p_pos);
+	virtual void _on_drag(int p_index, const Vector2 &p_pos, const Vector2 &p_relative);
 
-	int width = Math::round(1 * EDSCALE);
+	virtual void pressed_state_changed(); // Called when pressed changes
 
-	p_viewport_control->draw_circle(xform.xform(center), clampzone_radius * xform.get_scale().x, clampzone_color, false, width);
+public:
+	enum DrawMode {
+		DRAW_NORMAL,
+		DRAW_PRESSED,
+		DRAW_HOVER,
+		DRAW_HOVER_PRESSED,
+	};
 
-	p_viewport_control->draw_circle(xform.xform(center), deadzone_radius * xform.get_scale().x, deadzone_color, false, width);
-}
+	DrawMode get_draw_mode() const;
+
+	void set_device(int p_device);
+	int get_device() const;
+
+	void set_visibility_mode(VisibilityMode p_mode);
+	VisibilityMode get_visibility_mode() const;
+
+	bool is_pressed() const;
+	bool is_hovered() const;
+
+	VirtualDevice();
+};
+
+VARIANT_ENUM_CAST(VirtualDevice::VisibilityMode);
+VARIANT_ENUM_CAST(VirtualDevice::DrawMode);

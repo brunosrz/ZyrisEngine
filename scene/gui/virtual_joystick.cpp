@@ -32,340 +32,378 @@
 
 #include "core/config/engine.h"
 #include "core/input/input.h"
-#include "core/object/class_db.h"
+#include "scene/resources/style_box.h"
+#include "scene/resources/texture.h"
 #include "scene/theme/theme_db.h"
 
-void VirtualJoystick::gui_input(const Ref<InputEvent> &p_event) {
-	Ref<InputEventScreenTouch> touch = p_event;
-	if (touch.is_valid()) {
-		if (touch->is_pressed()) {
-			if (touch_index == -1 && has_point(touch->get_position())) {
-				Rect2 base_rect = Rect2(joystick_pos - Vector2(0.5, 0.5) * joystick_size, Vector2(joystick_size, joystick_size));
-				if (joystick_mode == JOYSTICK_DYNAMIC || joystick_mode == JOYSTICK_FOLLOWING || (base_rect.has_point(touch->get_position()) && joystick_mode == JOYSTICK_FIXED)) {
-					if (joystick_mode == JOYSTICK_DYNAMIC || joystick_mode == JOYSTICK_FOLLOWING) {
-						joystick_pos = touch->get_position();
-					}
-
-					emit_signal(SceneStringName(pressed));
-
-					is_pressed = true;
-					touch_index = touch->get_index();
-					_update_joystick(touch->get_position());
+void VirtualJoystick::_notification(int p_what) {
+	VirtualDevice::_notification(p_what);
+	switch (p_what) {
+		case NOTIFICATION_READY: {
+			original_base_pos = get_size() / 2.0;
+			_reset_joystick();
+		} break;
+		case NOTIFICATION_DRAW: {
+			_draw_joystick();
+		} break;
+		case NOTIFICATION_THEME_CHANGED: {
+			_update_theme_item_cache();
+			queue_redraw();
+		} break;
+		case NOTIFICATION_RESIZED: {
+			if (joystick_mode == JOYSTICK_MODE_FIXED) {
+				Size2 s = get_size();
+				if (Math::abs(s.width - s.height) > 0.001f) {
+					float side = MIN(s.width, s.height);
+					set_size(Size2(side, side));
 				}
 			}
-		} else if (touch->get_index() == touch_index) {
-			is_pressed = false;
-			emit_signal(SNAME("released"), input_vector);
-
-			if (!is_flick_canceled && !has_moved) {
-				emit_signal(SNAME("tapped"));
-			} else if (has_input && has_moved) {
-				emit_signal(SNAME("flicked"), input_vector);
+			if (!is_pressed()) {
+				original_base_pos = get_size() / 2.0;
+				_reset_joystick();
 			}
-			_reset();
-		}
-	}
-
-	Ref<InputEventScreenDrag> drag = p_event;
-	if (drag.is_valid() && drag->get_index() == touch_index) {
-		has_moved = true;
-		_update_joystick(drag->get_position());
-	}
-}
-
-void VirtualJoystick::_notification(int p_what) {
-	switch (p_what) {
-		case NOTIFICATION_DRAW: {
-			if (!Engine::get_singleton()->is_editor_hint() && visibility == VISIBILITY_WHEN_TOUCHED && !is_pressed) {
-				return;
-			}
-
-			Rect2 rect_joystick = Rect2(joystick_pos - Vector2(0.5, 0.5) * joystick_size, Vector2(joystick_size, joystick_size));
-			draw_style_box(is_pressed ? theme_cache.pressed_joystick : theme_cache.normal_joystick, rect_joystick);
-
-			Rect2 rect_tip = Rect2(tip_pos - Vector2(0.5, 0.5) * tip_size, Vector2(tip_size, tip_size));
-			draw_style_box(is_pressed ? theme_cache.pressed_tip : theme_cache.normal_tip, rect_tip);
-		} break;
-
-		case NOTIFICATION_ENTER_TREE: {
-			joystick_pos = get_size() * initial_offset_ratio;
-			tip_pos = joystick_pos;
-		} break;
-
-		case NOTIFICATION_RESIZED: {
-			_reset();
+			queue_redraw();
 		} break;
 	}
 }
 
-void VirtualJoystick::_update_joystick(const Vector2 &p_pos) {
-	Vector2 offset = p_pos - joystick_pos;
-	float length = offset.length();
-	Vector2 direction = offset.normalized();
+float VirtualJoystick::get_joystick_radius() const {
+	Size2 s = get_size();
+	return MIN(s.x, s.y) / 2.0f;
+}
 
-	float clampzone_radius = joystick_size * 0.5f * clampzone_ratio;
-
-	if (joystick_mode == JOYSTICK_FOLLOWING && length > clampzone_radius && has_point(p_pos)) {
-		joystick_pos = p_pos - direction * clampzone_radius;
+void VirtualJoystick::_draw_joystick() {
+	if (joystick_mode == JOYSTICK_MODE_DYNAMIC && !is_pressed() && !Engine::get_singleton()->is_editor_hint()) {
+		return;
 	}
 
-	if (length > clampzone_radius) {
-		length = clampzone_radius;
-		offset = direction * length;
+	Size2 s = get_size();
+	float radius = get_joystick_radius();
+
+	Vector2 drawing_base = (joystick_mode == JOYSTICK_MODE_FIXED) ? (s / 2.0) : base_pos;
+	Vector2 drawing_tip = (joystick_mode == JOYSTICK_MODE_FIXED && !is_pressed()) ? drawing_base : tip_pos;
+
+	Rect2 base_rect = Rect2(drawing_base - Vector2(radius, radius), Vector2(radius * 2, radius * 2));
+
+	Ref<Texture2D> b_tex = base_texture;
+	if (b_tex.is_valid()) {
+		Color b_col = base_color * theme_cache.base_color_theme;
+		draw_texture_rect(b_tex, base_rect, false, b_col);
+	} else if (theme_cache.base_style.is_valid()) {
+		theme_cache.base_style->draw(get_canvas_item(), base_rect);
 	}
 
-	tip_pos = joystick_pos + offset;
+	float t_radius = radius * tip_scale;
+	Rect2 tip_rect = Rect2(drawing_tip - Vector2(t_radius, t_radius), Vector2(t_radius * 2, t_radius * 2));
 
-	bool was_pressed = has_input;
-	raw_input_vector = offset / clampzone_radius;
-	if (length > deadzone_ratio * clampzone_radius) {
-		has_input = true;
-		float scaled = Math::inverse_lerp(deadzone_ratio * clampzone_radius, clampzone_radius, length);
-		input_vector = direction * scaled;
+	Ref<Texture2D> t_tex = tip_texture;
+	if (t_tex.is_valid()) {
+		Color t_col = tip_color * theme_cache.tip_color_theme;
+		draw_texture_rect(t_tex, tip_rect, false, t_col);
+	} else if (theme_cache.tip_style.is_valid()) {
+		theme_cache.tip_style->draw(get_canvas_item(), tip_rect);
+	}
+}
+
+void VirtualJoystick::_on_touch_down(int p_index, const Vector2 &p_pos) {
+	if (joystick_mode == JOYSTICK_MODE_DYNAMIC) {
+		base_pos = p_pos;
+		tip_pos = p_pos;
 	} else {
-		has_input = false;
+		tip_pos = p_pos;
+	}
+	_update_input_vector();
+	queue_redraw();
+}
+
+void VirtualJoystick::_on_touch_up(int p_index, const Vector2 &p_pos) {
+	_reset_joystick();
+	queue_redraw();
+}
+
+void VirtualJoystick::_on_drag(int p_index, const Vector2 &p_pos, const Vector2 &p_relative) {
+	tip_pos = p_pos;
+
+	_update_input_vector();
+	queue_redraw();
+}
+
+void VirtualJoystick::_update_input_vector() {
+	Size2 s = get_size();
+
+	Vector2 current_base = (joystick_mode == JOYSTICK_MODE_FIXED) ? (s / 2.0) : base_pos;
+	Vector2 diff = tip_pos - current_base;
+	float dist = diff.length();
+
+	float radius = get_joystick_radius();
+	float effective_clamp_zone = radius * clamp_zone_size;
+
+	if (dist <= deadzone_size) {
 		input_vector = Vector2();
-	}
-
-	if (!is_flick_canceled && was_pressed && !has_input) {
-		is_flick_canceled = true;
-		emit_signal(SNAME("flick_canceled"));
-	} else if (is_flick_canceled && !was_pressed && has_input) {
-		is_flick_canceled = false;
-	}
-
-	_handle_input_actions();
-
-	queue_redraw();
-}
-
-void VirtualJoystick::_handle_input_actions() {
-	Input *input = Input::get_singleton();
-
-	if (input_vector.x >= 0.0f && input->is_action_pressed(action_left)) {
-		input->action_release(action_left);
-	}
-	if (input_vector.x <= 0.0f && input->is_action_pressed(action_right)) {
-		input->action_release(action_right);
-	}
-	if (input_vector.y >= 0.0f && input->is_action_pressed(action_up)) {
-		input->action_release(action_up);
-	}
-	if (input_vector.y <= 0.0f && input->is_action_pressed(action_down)) {
-		input->action_release(action_down);
-	}
-
-	if (input_vector.x < 0.0f) {
-		input->action_press(action_left, -input_vector.x);
-	} else if (input_vector.x > 0.0f) {
-		input->action_press(action_right, input_vector.x);
-	}
-	if (input_vector.y < 0.0f) {
-		input->action_press(action_up, -input_vector.y);
-	} else if (input_vector.y > 0.0f) {
-		input->action_press(action_down, input_vector.y);
-	}
-}
-
-void VirtualJoystick::_reset() {
-	is_pressed = false;
-	has_input = false;
-	has_moved = false;
-	raw_input_vector = Vector2();
-	input_vector = Vector2();
-	is_flick_canceled = false;
-	touch_index = -1;
-	joystick_pos = get_size() * initial_offset_ratio;
-	tip_pos = joystick_pos;
-
-	if (!Engine::get_singleton()->is_editor_hint()) {
-		// Only release actions when not currently in the editor.
-		// Custom input actions are not defined while in the editor,
-		// so this would lead to error spam due to unknown input actions.
-		Input *input = Input::get_singleton();
-		for (const StringName &action : { action_left, action_right, action_down, action_up }) {
-			if (input->is_action_pressed(action)) {
-				input->action_release(action);
-			}
+	} else {
+		// Clamp visual tip
+		if (dist > effective_clamp_zone) {
+			diff = diff.normalized() * effective_clamp_zone;
+			tip_pos = current_base + diff;
 		}
+
+		input_vector = diff / effective_clamp_zone;
 	}
 
+	if (input_vector.is_equal_approx(last_sent_vector)) {
+		return;
+	}
+	last_sent_vector = input_vector;
+
+	int axis_x = (joystick_hand == JOYSTICK_HAND_LEFT) ? 0 : 2;
+	int axis_y = (joystick_hand == JOYSTICK_HAND_LEFT) ? 1 : 3;
+
+	Ref<InputEventVirtualMotion> ie_x;
+	ie_x.instantiate();
+	ie_x->set_device(get_device());
+	ie_x->set_axis(axis_x);
+	ie_x->set_axis_value(input_vector.x);
+	Input::get_singleton()->parse_input_event(ie_x);
+
+	Ref<InputEventVirtualMotion> ie_y;
+	ie_y.instantiate();
+	ie_y->set_device(get_device());
+	ie_y->set_axis(axis_y);
+	ie_y->set_axis_value(input_vector.y);
+	Input::get_singleton()->parse_input_event(ie_y);
+}
+
+void VirtualJoystick::_reset_joystick() {
+	input_vector = Vector2();
+	last_sent_vector = Vector2();
+	base_pos = original_base_pos;
+	tip_pos = original_base_pos;
+
+	int axis_x = (joystick_hand == JOYSTICK_HAND_LEFT) ? 0 : 2;
+	int axis_y = (joystick_hand == JOYSTICK_HAND_LEFT) ? 1 : 3;
+
+	Ref<InputEventVirtualMotion> ie_x;
+	ie_x.instantiate();
+	ie_x->set_device(get_device());
+	ie_x->set_axis(axis_x);
+	ie_x->set_axis_value(0.0);
+	Input::get_singleton()->parse_input_event(ie_x);
+
+	Ref<InputEventVirtualMotion> ie_y;
+	ie_y.instantiate();
+	ie_y->set_device(get_device());
+	ie_y->set_axis(axis_y);
+	ie_y->set_axis_value(0.0);
+	Input::get_singleton()->parse_input_event(ie_y);
+}
+
+#ifdef TOOLS_ENABLED
+int VirtualJoystick::_edit_get_handle_count() const {
+	return 2;
+}
+
+String VirtualJoystick::_edit_get_handle_name(int p_idx) const {
+	switch (p_idx) {
+		case 0:
+			return "Deadzone";
+		case 1:
+			return "Clamp Zone";
+	}
+	return "";
+}
+
+Variant VirtualJoystick::_edit_get_handle_value(int p_idx) const {
+	Vector2 center = get_size() / 2.0;
+
+	switch (p_idx) {
+		case 0:
+			return center + Vector2(deadzone_size, 0);
+		case 1:
+			return center + Vector2(clamp_zone_size, 0);
+	}
+	return Variant();
+}
+
+void VirtualJoystick::_edit_set_handle(int p_idx, const Variant &p_value) {
+	Vector2 center = get_size() / 2.0;
+	Vector2 pos = p_value;
+	float val = (pos - center).x;
+
+	switch (p_idx) {
+		case 0:
+			set_deadzone_size(MAX(0.0, val));
+			break;
+		case 1:
+			set_clamp_zone_size(MAX(1.0, val));
+			break;
+	}
+}
+#endif
+
+void VirtualJoystick::pressed_state_changed() {
+	if (!is_pressed()) {
+		_reset_joystick();
+	}
+}
+
+void VirtualJoystick::set_deadzone_size(float p_size) {
+	deadzone_size = p_size;
 	queue_redraw();
 }
 
-void VirtualJoystick::_bind_methods() {
-	ClassDB::bind_method(D_METHOD("set_joystick_mode", "mode"), &VirtualJoystick::set_joystick_mode);
-	ClassDB::bind_method(D_METHOD("get_joystick_mode"), &VirtualJoystick::get_joystick_mode);
-
-	ClassDB::bind_method(D_METHOD("set_joystick_size", "size"), &VirtualJoystick::set_joystick_size);
-	ClassDB::bind_method(D_METHOD("get_joystick_size"), &VirtualJoystick::get_joystick_size);
-
-	ClassDB::bind_method(D_METHOD("set_tip_size", "size"), &VirtualJoystick::set_tip_size);
-	ClassDB::bind_method(D_METHOD("get_tip_size"), &VirtualJoystick::get_tip_size);
-
-	ClassDB::bind_method(D_METHOD("set_deadzone_ratio", "ratio"), &VirtualJoystick::set_deadzone_ratio);
-	ClassDB::bind_method(D_METHOD("get_deadzone_ratio"), &VirtualJoystick::get_deadzone_ratio);
-
-	ClassDB::bind_method(D_METHOD("set_clampzone_ratio", "ratio"), &VirtualJoystick::set_clampzone_ratio);
-	ClassDB::bind_method(D_METHOD("get_clampzone_ratio"), &VirtualJoystick::get_clampzone_ratio);
-
-	ClassDB::bind_method(D_METHOD("set_initial_offset_ratio", "ratio"), &VirtualJoystick::set_initial_offset_ratio);
-	ClassDB::bind_method(D_METHOD("get_initial_offset_ratio"), &VirtualJoystick::get_initial_offset_ratio);
-
-	ClassDB::bind_method(D_METHOD("set_action_left", "action"), &VirtualJoystick::set_action_left);
-	ClassDB::bind_method(D_METHOD("get_action_left"), &VirtualJoystick::get_action_left);
-
-	ClassDB::bind_method(D_METHOD("set_action_right", "action"), &VirtualJoystick::set_action_right);
-	ClassDB::bind_method(D_METHOD("get_action_right"), &VirtualJoystick::get_action_right);
-
-	ClassDB::bind_method(D_METHOD("set_action_up", "action"), &VirtualJoystick::set_action_up);
-	ClassDB::bind_method(D_METHOD("get_action_up"), &VirtualJoystick::get_action_up);
-
-	ClassDB::bind_method(D_METHOD("set_action_down", "action"), &VirtualJoystick::set_action_down);
-	ClassDB::bind_method(D_METHOD("get_action_down"), &VirtualJoystick::get_action_down);
-
-	ClassDB::bind_method(D_METHOD("set_visibility_mode", "mode"), &VirtualJoystick::set_visibility_mode);
-	ClassDB::bind_method(D_METHOD("get_visibility_mode"), &VirtualJoystick::get_visibility_mode);
-
-	ADD_PROPERTY(PropertyInfo(Variant::INT, "joystick_mode", PROPERTY_HINT_ENUM, "Fixed,Dynamic,Following"), "set_joystick_mode", "get_joystick_mode");
-
-	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "joystick_size", PROPERTY_HINT_RANGE, "10,500,1"), "set_joystick_size", "get_joystick_size");
-	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "tip_size", PROPERTY_HINT_RANGE, "5,250,1"), "set_tip_size", "get_tip_size");
-	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "deadzone_ratio", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_deadzone_ratio", "get_deadzone_ratio");
-	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "clampzone_ratio", PROPERTY_HINT_RANGE, "0,2,0.01"), "set_clampzone_ratio", "get_clampzone_ratio");
-	ADD_PROPERTY(PropertyInfo(Variant::VECTOR2, "initial_offset_ratio", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_initial_offset_ratio", "get_initial_offset_ratio");
-
-	ADD_PROPERTY(PropertyInfo(Variant::STRING_NAME, "action_left", PROPERTY_HINT_INPUT_NAME, "show_builtin,loose_mode"), "set_action_left", "get_action_left");
-	ADD_PROPERTY(PropertyInfo(Variant::STRING_NAME, "action_right", PROPERTY_HINT_INPUT_NAME, "show_builtin,loose_mode"), "set_action_right", "get_action_right");
-	ADD_PROPERTY(PropertyInfo(Variant::STRING_NAME, "action_up", PROPERTY_HINT_INPUT_NAME, "show_builtin,loose_mode"), "set_action_up", "get_action_up");
-	ADD_PROPERTY(PropertyInfo(Variant::STRING_NAME, "action_down", PROPERTY_HINT_INPUT_NAME, "show_builtin,loose_mode"), "set_action_down", "get_action_down");
-
-	ADD_PROPERTY(PropertyInfo(Variant::INT, "visibility_mode", PROPERTY_HINT_ENUM, "Always,When Touched"), "set_visibility_mode", "get_visibility_mode");
-
-	ADD_SIGNAL(MethodInfo("pressed"));
-	ADD_SIGNAL(MethodInfo("tapped"));
-	ADD_SIGNAL(MethodInfo("released", PropertyInfo(Variant::VECTOR2, "input_vector")));
-	ADD_SIGNAL(MethodInfo("flicked", PropertyInfo(Variant::VECTOR2, "input_vector")));
-	ADD_SIGNAL(MethodInfo("flick_canceled"));
-
-	BIND_ENUM_CONSTANT(JOYSTICK_FIXED);
-	BIND_ENUM_CONSTANT(JOYSTICK_DYNAMIC);
-	BIND_ENUM_CONSTANT(JOYSTICK_FOLLOWING);
-	BIND_ENUM_CONSTANT(VISIBILITY_ALWAYS);
-	BIND_ENUM_CONSTANT(VISIBILITY_WHEN_TOUCHED);
-
-	BIND_THEME_ITEM(Theme::DATA_TYPE_STYLEBOX, VirtualJoystick, normal_joystick);
-	BIND_THEME_ITEM(Theme::DATA_TYPE_STYLEBOX, VirtualJoystick, normal_tip);
-	BIND_THEME_ITEM(Theme::DATA_TYPE_STYLEBOX, VirtualJoystick, pressed_joystick);
-	BIND_THEME_ITEM(Theme::DATA_TYPE_STYLEBOX, VirtualJoystick, pressed_tip);
+float VirtualJoystick::get_deadzone_size() const {
+	return deadzone_size;
 }
 
-Vector2 VirtualJoystick::get_joystick_position() const {
-	return joystick_pos;
+void VirtualJoystick::set_clamp_zone_size(float p_size) {
+	clamp_zone_size = p_size;
+	queue_redraw();
 }
 
-void VirtualJoystick::set_joystick_size(float p_size) {
-	if (joystick_size == p_size) {
-		return;
+float VirtualJoystick::get_clamp_zone_size() const {
+	return clamp_zone_size;
+}
+
+void VirtualJoystick::set_tip_scale(float p_scale) {
+	tip_scale = p_scale;
+	queue_redraw();
+}
+
+float VirtualJoystick::get_tip_scale() const {
+	return tip_scale;
+}
+
+Vector2 VirtualJoystick::get_output() const {
+	return input_vector;
+}
+
+Size2 VirtualJoystick::get_minimum_size() const {
+	if (joystick_mode == JOYSTICK_MODE_FIXED) {
+		return Size2(100, 100); // Default min size
 	}
-	joystick_size = p_size;
-	_reset();
-}
-
-float VirtualJoystick::get_joystick_size() const {
-	return joystick_size;
-}
-
-void VirtualJoystick::set_tip_size(float p_size) {
-	if (tip_size == p_size) {
-		return;
-	}
-	tip_size = p_size;
-	_reset();
-}
-
-float VirtualJoystick::get_tip_size() const {
-	return tip_size;
-}
-
-void VirtualJoystick::set_deadzone_ratio(float p_ratio) {
-	deadzone_ratio = p_ratio;
-	if (Engine::get_singleton()->is_editor_hint()) {
-		queue_redraw();
-	}
-}
-
-float VirtualJoystick::get_deadzone_ratio() const {
-	return deadzone_ratio;
-}
-
-void VirtualJoystick::set_clampzone_ratio(float p_ratio) {
-	clampzone_ratio = p_ratio;
-	if (Engine::get_singleton()->is_editor_hint()) {
-		queue_redraw();
-	}
-}
-
-float VirtualJoystick::get_clampzone_ratio() const {
-	return clampzone_ratio;
-}
-
-void VirtualJoystick::set_initial_offset_ratio(const Vector2 &p_ratio) {
-	if (initial_offset_ratio == p_ratio) {
-		return;
-	}
-	initial_offset_ratio = p_ratio;
-	_reset();
-}
-
-Vector2 VirtualJoystick::get_initial_offset_ratio() const {
-	return initial_offset_ratio;
+	Size2 ms = VirtualDevice::get_minimum_size();
+	return MAX(ms, Size2(20, 20));
 }
 
 void VirtualJoystick::set_joystick_mode(JoystickMode p_mode) {
 	joystick_mode = p_mode;
+	queue_redraw();
 }
 
-VirtualJoystick::JoystickMode VirtualJoystick::get_joystick_mode() const {
-	return joystick_mode;
+void VirtualJoystick::set_joystick_hand(JoystickHand p_hand) {
+	joystick_hand = p_hand;
 }
 
-void VirtualJoystick::set_action_left(const StringName &p_action) {
-	action_left = p_action;
+void VirtualJoystick::set_base_texture(const Ref<Texture2D> &p_texture) {
+	base_texture = p_texture;
+	queue_redraw();
 }
 
-StringName VirtualJoystick::get_action_left() const {
-	return action_left;
+Ref<Texture2D> VirtualJoystick::get_base_texture() const {
+	return base_texture;
 }
 
-void VirtualJoystick::set_action_right(const StringName &p_action) {
-	action_right = p_action;
+void VirtualJoystick::set_tip_texture(const Ref<Texture2D> &p_texture) {
+	tip_texture = p_texture;
+	queue_redraw();
 }
 
-StringName VirtualJoystick::get_action_right() const {
-	return action_right;
+Ref<Texture2D> VirtualJoystick::get_tip_texture() const {
+	return tip_texture;
 }
 
-void VirtualJoystick::set_action_up(const StringName &p_action) {
-	action_up = p_action;
+void VirtualJoystick::set_base_color(const Color &p_color) {
+	base_color = p_color;
+	queue_redraw();
 }
 
-StringName VirtualJoystick::get_action_up() const {
-	return action_up;
+Color VirtualJoystick::get_base_color() const {
+	return base_color;
 }
 
-void VirtualJoystick::set_action_down(const StringName &p_action) {
-	action_down = p_action;
+void VirtualJoystick::set_tip_color(const Color &p_color) {
+	tip_color = p_color;
+	queue_redraw();
 }
 
-StringName VirtualJoystick::get_action_down() const {
-	return action_down;
+Color VirtualJoystick::get_tip_color() const {
+	return tip_color;
 }
 
-void VirtualJoystick::set_visibility_mode(VisibilityMode p_mode) {
-	visibility = p_mode;
+void VirtualJoystick::_update_theme_item_cache() {
+	VirtualDevice::_update_theme_item_cache();
+
+	theme_cache.base_style = get_theme_stylebox(SNAME("base_style"), SNAME("VirtualJoystick"));
+	theme_cache.tip_style = get_theme_stylebox(SNAME("tip_style"), SNAME("VirtualJoystick"));
+
+	theme_cache.base_texture_theme = get_theme_icon(SNAME("base"), SNAME("VirtualJoystick"));
+	theme_cache.tip_texture_theme = get_theme_icon(SNAME("tip"), SNAME("VirtualJoystick"));
+
+	theme_cache.base_color_theme = get_theme_color(SNAME("base_color"), SNAME("VirtualJoystick"));
+	theme_cache.tip_color_theme = get_theme_color(SNAME("tip_color"), SNAME("VirtualJoystick"));
 }
 
-VirtualJoystick::VisibilityMode VirtualJoystick::get_visibility_mode() const {
-	return visibility;
+VirtualJoystick::VirtualJoystick() {
+	set_mouse_filter(MOUSE_FILTER_PASS); // Let users click
+}
+
+void VirtualJoystick::_bind_methods() {
+#ifdef TOOLS_ENABLED
+	ClassDB::bind_method(D_METHOD("_edit_get_handle_count"), &VirtualJoystick::_edit_get_handle_count);
+	ClassDB::bind_method(D_METHOD("_edit_get_handle_name", "idx"), &VirtualJoystick::_edit_get_handle_name);
+	ClassDB::bind_method(D_METHOD("_edit_get_handle_value", "idx"), &VirtualJoystick::_edit_get_handle_value);
+	ClassDB::bind_method(D_METHOD("_edit_set_handle", "idx", "value"), &VirtualJoystick::_edit_set_handle);
+#endif
+	ClassDB::bind_method(D_METHOD("set_deadzone_size", "deadzone_size"), &VirtualJoystick::set_deadzone_size);
+	ClassDB::bind_method(D_METHOD("get_deadzone_size"), &VirtualJoystick::get_deadzone_size);
+
+	ClassDB::bind_method(D_METHOD("set_clamp_zone_size", "size"), &VirtualJoystick::set_clamp_zone_size);
+	ClassDB::bind_method(D_METHOD("get_clamp_zone_size"), &VirtualJoystick::get_clamp_zone_size);
+
+	ClassDB::bind_method(D_METHOD("get_output"), &VirtualJoystick::get_output);
+
+	ClassDB::bind_method(D_METHOD("set_joystick_mode", "mode"), &VirtualJoystick::set_joystick_mode);
+	ClassDB::bind_method(D_METHOD("get_joystick_mode"), &VirtualJoystick::get_joystick_mode);
+
+	ClassDB::bind_method(D_METHOD("set_joystick_hand", "hand"), &VirtualJoystick::set_joystick_hand);
+	ClassDB::bind_method(D_METHOD("get_joystick_hand"), &VirtualJoystick::get_joystick_hand);
+
+	ClassDB::bind_method(D_METHOD("set_base_texture", "texture"), &VirtualJoystick::set_base_texture);
+	ClassDB::bind_method(D_METHOD("get_base_texture"), &VirtualJoystick::get_base_texture);
+
+	ClassDB::bind_method(D_METHOD("set_tip_texture", "texture"), &VirtualJoystick::set_tip_texture);
+	ClassDB::bind_method(D_METHOD("get_tip_texture"), &VirtualJoystick::get_tip_texture);
+
+	ClassDB::bind_method(D_METHOD("set_base_color", "color"), &VirtualJoystick::set_base_color);
+	ClassDB::bind_method(D_METHOD("get_base_color"), &VirtualJoystick::get_base_color);
+
+	ClassDB::bind_method(D_METHOD("set_tip_color", "color"), &VirtualJoystick::set_tip_color);
+	ClassDB::bind_method(D_METHOD("get_tip_color"), &VirtualJoystick::get_tip_color);
+
+	ClassDB::bind_method(D_METHOD("set_tip_scale", "scale"), &VirtualJoystick::set_tip_scale);
+	ClassDB::bind_method(D_METHOD("get_tip_scale"), &VirtualJoystick::get_tip_scale);
+
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "joystick_hand", PROPERTY_HINT_ENUM, "Left,Right"), "set_joystick_hand", "get_joystick_hand");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "tip_scale", PROPERTY_HINT_RANGE, "0.01,1.0,0.01"), "set_tip_scale", "get_tip_scale");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "deadzone_size", PROPERTY_HINT_RANGE, "0,0.15,0.001"), "set_deadzone_size", "get_deadzone_size");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "clamp_zone_size", PROPERTY_HINT_RANGE, "0.5,2.0,0.01"), "set_clamp_zone_size", "get_clamp_zone_size");
+
+	ADD_GROUP("Visuals", "");
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "base_texture", PROPERTY_HINT_RESOURCE_TYPE, "Texture2D"), "set_base_texture", "get_base_texture");
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "tip_texture", PROPERTY_HINT_RESOURCE_TYPE, "Texture2D"), "set_tip_texture", "get_tip_texture");
+	ADD_PROPERTY(PropertyInfo(Variant::COLOR, "base_color"), "set_base_color", "get_base_color");
+	ADD_PROPERTY(PropertyInfo(Variant::COLOR, "tip_color"), "set_tip_color", "get_tip_color");
+
+	BIND_ENUM_CONSTANT(JOYSTICK_MODE_FIXED);
+	BIND_ENUM_CONSTANT(JOYSTICK_MODE_DYNAMIC);
+
+	BIND_ENUM_CONSTANT(JOYSTICK_HAND_LEFT);
+	BIND_ENUM_CONSTANT(JOYSTICK_HAND_RIGHT);
+
+	BIND_THEME_ITEM(Theme::DATA_TYPE_STYLEBOX, VirtualJoystick, base_style);
+	BIND_THEME_ITEM(Theme::DATA_TYPE_STYLEBOX, VirtualJoystick, tip_style);
+	BIND_THEME_ITEM_CUSTOM(Theme::DATA_TYPE_ICON, VirtualJoystick, base_texture_theme, "base");
+	BIND_THEME_ITEM_CUSTOM(Theme::DATA_TYPE_ICON, VirtualJoystick, tip_texture_theme, "tip");
+	BIND_THEME_ITEM_CUSTOM(Theme::DATA_TYPE_COLOR, VirtualJoystick, base_color_theme, "base_color");
+	BIND_THEME_ITEM_CUSTOM(Theme::DATA_TYPE_COLOR, VirtualJoystick, tip_color_theme, "tip_color");
 }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<class name="Input" inherits="Object" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+<class xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="Input" inherits="Object" api_type="core" xsi:noNamespaceSchemaLocation="../class.xsd">
 	<brief_description>
 		A singleton for handling inputs.
 	</brief_description>
@@ -828,6 +828,35 @@
 				[b]Note:[/b] [method warp_mouse] is only supported on Windows, macOS and Linux. It has no effect on Android, iOS and Web.
 			</description>
 		</method>
+		<method name="get_joy_button_string">
+			<return type="String" />
+			<param index="0" name="button" type="int" enum="JoyButton" />
+			<description>
+			</description>
+		</method>
+		<method name="get_last_input_type" qualifiers="const">
+			<return type="int" enum="Input.LastInputType" />
+			<description>
+				Returns the type of the last input device used. This can be used to dynamically adapt the UI (e.g., showing keyboard prompts vs. gamepad button icons) or to automatically show/hide virtual controls on touch devices.
+				The return value is one of the [enum LastInputType] constants.
+			</description>
+		</method>
+		<method name="get_virtual_axis_value" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="device" type="int" />
+			<param index="1" name="axis" type="int" />
+			<description>
+				Returns the value of the virtual axis with index [param axis] for the given [param device].
+			</description>
+		</method>
+		<method name="is_virtual_button_pressed" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="device" type="int" />
+			<param index="1" name="button_index" type="int" />
+			<description>
+				Returns [code]true[/code] if the virtual button with index [param button_index] is currently pressed on the given [param device].
+			</description>
+		</method>
 	</methods>
 	<members>
 		<member name="emulate_mouse_from_touch" type="bool" setter="set_emulate_mouse_from_touch" getter="is_emulating_mouse_from_touch">
@@ -928,6 +957,18 @@
 		</constant>
 		<constant name="CURSOR_HELP" value="16" enum="CursorShape">
 			Help cursor. Usually a question mark.
+		</constant>
+		<constant name="LAST_INPUT_KEYBOARD_MOUSE" value="0" enum="LastInputType">
+			Last input was from keyboard or mouse (non-emulated).
+		</constant>
+		<constant name="LAST_INPUT_JOYPAD" value="1" enum="LastInputType">
+			Last input was from a gamepad/joypad.
+		</constant>
+		<constant name="LAST_INPUT_TOUCH" value="2" enum="LastInputType">
+			Last input was from a touch screen.
+		</constant>
+		<constant name="LAST_INPUT_UNKNOWN" value="3" enum="LastInputType">
+			Last input type is unknown or not yet determined.
 		</constant>
 	</constants>
 </class>

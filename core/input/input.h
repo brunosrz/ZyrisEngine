@@ -87,6 +87,10 @@ public:
 	// TODO: When we migrate to C++20, replace these with "using enum" and skip prefixing MouseMode and CursorShape in other files.
 	using MouseMode = InputClassEnums::MouseMode;
 	using CursorShape = InputClassEnums::CursorShape;
+	enum LastInputType { LAST_INPUT_KEYBOARD_MOUSE,
+		LAST_INPUT_JOYPAD,
+		LAST_INPUT_TOUCH,
+		LAST_INPUT_UNKNOWN };
 
 	class JoypadFeatures {
 	public:
@@ -113,6 +117,11 @@ private:
 	RBSet<Key> keys_pressed;
 	RBSet<JoyButton> joy_buttons_pressed;
 	RBMap<JoyAxis, float> _joy_axis;
+	struct VirtualDeviceState {
+		RBSet<int> buttons_pressed;
+		RBMap<int, float> axes_values;
+	};
+	HashMap<int, VirtualDeviceState> virtual_device_states;
 	//RBMap<StringName,int> custom_action_press;
 	bool gravity_enabled = false;
 	Vector3 gravity;
@@ -129,6 +138,8 @@ private:
 	bool ignore_joypad_on_unfocused_application = false;
 	bool application_focused = true;
 	bool embedder_focused = false;
+	LastInputType last_input_type = LAST_INPUT_UNKNOWN;
+	void _set_last_input_type(LastInputType p_type);
 
 	struct ActionState {
 		uint64_t pressed_physics_frame = UINT64_MAX;
@@ -358,6 +369,7 @@ public:
 	bool is_key_label_pressed(Key p_keycode) const;
 	bool is_mouse_button_pressed(MouseButton p_button) const;
 	bool is_joy_button_pressed(int p_device, JoyButton p_button) const;
+	bool is_virtual_button_pressed(int p_device_id, int p_button_index) const;
 	bool is_action_pressed(const StringName &p_action, bool p_exact = false) const;
 	bool is_action_just_pressed(const StringName &p_action, bool p_exact = false) const;
 	bool is_action_just_released(const StringName &p_action, bool p_exact = false) const;
@@ -370,7 +382,9 @@ public:
 	Vector2 get_vector(const StringName &p_negative_x, const StringName &p_positive_x, const StringName &p_negative_y, const StringName &p_positive_y, float p_deadzone = -1.0f) const;
 
 	float get_joy_axis(int p_device, JoyAxis p_axis) const;
+	float get_virtual_axis_value(int p_device, int p_axis) const;
 	String get_joy_name(int p_idx);
+	String get_joy_button_string(JoyButton p_button);
 	TypedArray<int> get_connected_joypads();
 	Vector2 get_joy_vibration_strength(int p_device);
 	float get_joy_vibration_duration(int p_device);
@@ -434,6 +448,7 @@ public:
 
 	void set_ignore_joypad_on_unfocused_application(bool p_ignore);
 	bool is_ignoring_joypad_on_unfocused_application() const;
+	LastInputType get_last_input_type() const;
 
 	void set_mouse_position(const Point2 &p_posf);
 
@@ -491,3 +506,5 @@ public:
 
 VARIANT_ENUM_CAST(Input::MouseMode);
 VARIANT_ENUM_CAST(Input::CursorShape);
+
+VARIANT_ENUM_CAST(Input::LastInputType);
