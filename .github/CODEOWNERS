@@ -261,6 +261,7 @@
 
 # Servers
 
+/servers/save/                             @godotengine/core
 /servers/nav_heap.*                           @godotengine/navigation
 /servers/register_server_types.*              @godotengine/buildsystem
 /servers/server_wrap_*                        @godotengine/buildsystem
