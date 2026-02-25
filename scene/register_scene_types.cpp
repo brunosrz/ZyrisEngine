@@ -158,7 +158,6 @@
 #include "scene/resources/shader_resource_format.h"
 #include "scene/resources/skeleton_profile.h"
 #include "scene/resources/sky.h"
-#include "scene/resources/snapshot.h"
 #include "scene/resources/style_box.h"
 #include "scene/resources/style_box_flat.h"
 #include "scene/resources/style_box_line.h"
@@ -521,7 +520,7 @@ void register_scene_types() {
 	GDREGISTER_CLASS(HFlowContainer);
 	GDREGISTER_CLASS(VFlowContainer);
 	GDREGISTER_CLASS(MarginContainer);
-	GDREGISTER_CLASS(VirtualDevice);
+	GDREGISTER_ABSTRACT_CLASS(VirtualDevice);
 	GDREGISTER_CLASS(VirtualButton);
 	GDREGISTER_CLASS(VirtualJoystick);
 	GDREGISTER_CLASS(VirtualJoystickDynamic);
@@ -1095,7 +1094,6 @@ void register_scene_types() {
 
 	GDREGISTER_ABSTRACT_CLASS(SceneState);
 	GDREGISTER_CLASS(PackedScene);
-	GDREGISTER_CLASS(Snapshot);
 
 	GDREGISTER_CLASS(SceneTree);
 	GDREGISTER_ABSTRACT_CLASS(SceneTreeTimer); // sorry, you can't create it
