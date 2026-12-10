@@ -1,6 +1,6 @@
 # Zyris Engine
 
-[![Zyris Version](https://img.shields.io/badge/Zyris-1.3--AbilitySystem-blue.svg)](https://github.com/godotengine/godot)
+[![Zyris Version](https://img.shields.io/badge/Zyris-1.3-blue.svg)](https://github.com/godotengine/godot)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.txt)
 
 > [!TIP]
@@ -111,29 +111,6 @@ A robust, high-performance persistence system integrated into the engine core, a
 - **Data Evolution (Migrations)** - Versioning system that allows registering data transformations (`register_migration`) to maintain compatibility with legacy saves.
 - **Safety and Integrity** - Rotative backup system, SHA-256 checksum validation, and _Flush_ mechanism on shutdown to prevent data corruption.
 
-- [x] **Ability System (v0.1.0)** - Data-Oriented Gameplay Framework
-
-A mature, high-performance native framework (GDExtension/Module) designed for complex game mechanics and production-grade architectures.
-
-**Core Orchestration:**
-
-- `ASComponent` - The deterministic brain (physics-only) managing attributes and active Specs.
-- `ASContainer` - Class archetype template for rapid entity initialization (e.g., "Mage", "Warrior").
-- `ASDelivery` & `ASPackage` - Agnostic logic injectors that decouple gameplay from collision infrastructure.
-- `ASAttributeSet` & `ASAttribute` - Dynamic stats system with **Attribute Drivers** for reflexive value calculation.
-
-**Runtime Intelligence (Specs & Tags):**
-
-- **Sovereignty of Specs** - `ASAbilitySpec`, `ASEffectSpec`, and `ASCueSpec` handle runtime state, enabling shared resources across multiple actors.
-- **Global Tag Engine** - Hierarchical mapping (`AbilitySystem` Singleton) with built-in logical rules (`Required`, `Blocked`) and automated **Ability Triggers**.
-- **Native LimboAI Bridge** - Synchronized Behavior Tree nodes for authoritative AI control.
-
-**Multiplayer & Determinism:**
-
-- `ASStateCache` - Lightweight history buffer for local prediction.
-- `ASStateSnapshot` - Full-state capture for persistent Save/Load and Server-side Rollback.
-- **Safe API Patterns** - Enforced `try_activate`, `can_`, and `request_` (RPC) for unauthorized mutation prevention.
-
 ### In Development
 
 - [ ] **Behavior Tree** - Modular and Reactive AI
@@ -145,7 +122,7 @@ A robust node-based AI implementation, focused on creating complex behaviors thr
 - `BTAgent`: The orchestrator attached to the NPC, managing memory (`Blackboard`) and tree ticking.
 - **Composites** - Flow nodes (`Sequence`, `Selector`) that define decision making.
 - **Decorators** - Conditional logic and modifiers (`Cooldown`, `Loop`, `Blackboard Check`) that wrap other nodes.
-- **Leafs** - The actual work units (`MoveTo`, `Wait`, `ActivateAbility`).
+- **Leafs** - The actual work units (`MoveTo`, `Wait`, `Attack`).
 
 **Editor Integration (EditorPlugin):**
 Behavior Trees use a **Dedicated Visual Editor** that operates in exclusive mode.
@@ -156,7 +133,6 @@ Behavior Trees use a **Dedicated Visual Editor** that operates in exclusive mode
 
 **Differentials:**
 
-- **Native & GAS** - Designed to trigger `GameplayAbilities` directly via action nodes.
 - **Performance** - Tree traversal in pure C++, eliminating script bottlenecks in dense AIs.
 
 **Use Cases:**
@@ -169,9 +145,9 @@ Behavior Trees use a **Dedicated Visual Editor** that operates in exclusive mode
 
 - [ ] **Inventory System** - Item and Transaction Management
 - **InventoryServer** - Authoritative singleton that validates all item movements, preventing inconsistent states or cheating.
-- **Equipment Bridge (GAS)** - When equipping an item, the system automatically injects/removes _Gameplay Abilities_ and _Effects_ on the bearer's component, without manual scripts.
+- **Equipment Bridge** - When equipping an item, the system automatically applies equipment effects to the bearer.
 - **Smart UI Nodes** - Set of `Control` nodes (`InventoryGrid`, `EquipmentSlot`) that manage drag-and-drop and automatic synchronization with the server.
-- **Loot Tables** - Procedural generation integrated with the GAS luck and tag system.
+- **Loot Tables** - Procedural generation integrated with the luck and tag system.
 
 **Architecture:**
 
@@ -227,7 +203,6 @@ A systemic update that injects performance-driven prediction and replication log
 - **Layered Replication (Network LOD)** - Intelligent bandwidth management based on priority and proximity.
 - **Prediction and Reconciliation** - Native framework to mitigate latency with authoritative rollback support.
 - **Authoritative AI (Behavior Tree)** - Behavior tree processing on the server with state synchronization.
-- **Multiplayer GAS** - Ability System integration with authoritative networking and attribute prediction.
 - **Network Debugger** - Visual monitoring of bandwidth and latency per object directly in the Editor.
 
 **API and Configuration:**
@@ -240,7 +215,7 @@ A systemic update that injects performance-driven prediction and replication log
 **Use Cases:**
 
 - **FPS Multiplayer** - Movement prediction, hit registration, weapon sync.
-- **RPG Multiplayer** - Ability system, inventory sync, persistent world state.
+- **RPG Multiplayer** - Inventory sync, persistent world state.
 - **Strategy Games** - AI authority, unit commands, authoritative resource management.
 
 **Performance and Optimization:**
@@ -305,7 +280,7 @@ A robust quest management system built around QuestTags, providing comprehensive
 - **Shared Quests** - Multiplayer quest synchronization and progress sharing
 - **Quest Journal** - Complete quest history with detailed progress tracking
 - **Notification System** - Quest updates, completions, and new quest alerts
-- **Integration Bridge** - Native connectivity with Ability System, Inventory, and Dialogue
+- **Integration Bridge** - Native connectivity between Inventory and Dialogue
 
 **Technical Features:**
 
@@ -422,7 +397,7 @@ Zyris expands and overhauls its native audio system, acting directly on existing
 - Dynamic audio resolution at runtime.
 
 - **Gameplay Integration**
-- Direct integration with GAS, Behavior Trees, LSS, and Save Server.
+- Direct integration with Behavior Trees, LSS, and Save Server.
 - Game states influence mixing, execution, and sound transitions.
 
 These improvements elevate Zyris audio to a modern, reactive, and scalable level, maintaining conceptual compatibility with the base engine.

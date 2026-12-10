@@ -53,33 +53,7 @@ func _on_state_received(server_state):
 - **Smooth Reconciliation**: Transição suave entre estados preditos e autoritativos
 - **Client-Side Prediction**: Resposta instantânea para inputs do jogador
 
-### 3. Integração com Ability System
-
-Suporte nativo para habilidades em multiplayer:
-
-```gdscript
-# Habilidade com replicação
-class NetworkAbility extends AbilitySystemAbility:
-    func activate():
-        if multiplayer.is_server():
-            # Validação e execução autoritativa
-            if can_activate():
-                execute_ability()
-                replicate_to_clients()
-        else:
-            # Predição de habilidade
-            predict_ability_effect()
-            request_server_activation()
-```
-
-**Recursos:**
-
-- **Rollback de Atributos**: Reverte mudanças locais se rejeitadas pelo servidor
-- **Replicable Cues**: Feedback visual não confiável para máxima fluidez
-- **Network Tags**: Tags específicas para comportamento em rede
-- **Authority Validation**: Verificação de permissões no servidor
-
-### 4. IA Autoritativa
+### 3. IA Autoritativa
 
 Processamento de IA centralizado no servidor:
 
@@ -206,7 +180,6 @@ func validate_player_action(player_id, action_data):
 
 ### RPG Multiplayer
 
-- **Ability System**: Habilidades com validação servidor-cliente
 - **Inventory Sync**: Sincronização de inventário e economia
 - **World State**: Estado persistente do mundo compartilhado
 

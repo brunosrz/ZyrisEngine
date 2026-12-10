@@ -21,12 +21,7 @@ Arquitetura robusta para mitigar latência no cliente.
 
 A atualização injeta suporte a rede diretamente nos módulos core:
 
-### 3.1 Ability System (GAS)
-
-- **Rollback de Atributos:** O sistema reverte mudanças de atributos locais se a ativação da habilidade for rejeitada pelo servidor.
-- **Replicable Cues:** Despacho de feedback visual de forma não confiável para maximizar a fluidez.
-
-### 3.2 Behavior Tree (IA)
+### 3.1 Behavior Tree (IA)
 
 - **IA Autoritativa:** O servidor processa a árvore de comportamento, replicando apenas os resultados visuais (leaf nodes) para os clientes.
 - **Blackboard Sync:** Sincronização seletiva de chaves da memória da IA para coordenação entre máquinas.
