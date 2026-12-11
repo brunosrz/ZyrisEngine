@@ -63,6 +63,11 @@ Comment: Godot Engine logo
 Copyright: 2017, Andrea Calabró
 License: CC-BY-4.0
 
+Files: modules/limboai/*
+Comment: LimboAI, included as a Git submodule. See modules/limboai/LICENSE.md.
+Copyright: 2023-2025, Serhii Snitsaruk and the LimboAI contributors
+License: Expat
+
 Files: modules/betsy/alpha_stitch.glsl
  modules/betsy/bc1.glsl
  modules/betsy/bc4.glsl

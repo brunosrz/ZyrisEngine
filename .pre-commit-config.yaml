@@ -117,6 +117,7 @@ repos:
         language: python
         entry: python misc/scripts/validate_codeowners.py
         args: [--unowned]
+        exclude: ^\.github/CODEOWNERS$
 
       - id: validate-includes
         name: validate-includes

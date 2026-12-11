@@ -294,7 +294,5 @@
 SConstruct                                    @godotengine/buildsystem
 SCsub                                         @godotengine/buildsystem
 
-# Project-owned submodules
-/.github/CODEOWNERS                          @brunosrz
+# Ability System submodule
 /modules/ability_system                      @brunosrz
-/modules/limboai                             @brunosrz

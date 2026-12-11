@@ -462,6 +462,7 @@ O Zyris é construído sobre o trabalho incrível da comunidade da **Godot Engin
 
 - **Juan Linietsky** e **Ariel Manzur** - Fundadores da Godot Engine
 - Todos os **contribuidores da Godot Engine** - Por criarem uma base fantástica
+- [**LimboAI**](https://github.com/limbonaut/limboai), por Serhii Snitsaruk e contribuidores - Pela integração de behavior trees e máquinas de estado; o código é distribuído sob MIT, com os avisos preservados em `modules/limboai/LICENSE.md`.
 - A **comunidade open-source** - Por tornar projetos como este possíveis
 
 Para a lista completa de contribuidores da Godot, veja [AUTHORS.md](AUTHORS.md) e [DONORS.md](DONORS.md).
