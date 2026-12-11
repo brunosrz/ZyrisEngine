@@ -2,3 +2,6 @@
 	path = modules/ability_system
 	url = https://github.com/brunosrz/AbilitySystem.git
 	branch = engine-module-src
+[submodule "modules/limboai"]
+	path = modules/limboai
+	url = https://github.com/brunosrz/limboai.git

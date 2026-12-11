@@ -50,13 +50,13 @@ jobs:
         run: |
           output="$RUNNER_TEMP/prek-changed-files.nul"
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
-            git diff --name-only -z "$PR_BASE_SHA...$GITHUB_SHA" -- . ':(exclude)modules/ability_system' > "$output"
+            git diff --name-only -z "$PR_BASE_SHA...$GITHUB_SHA" -- . ':(exclude)modules/ability_system' ':(exclude)modules/limboai' > "$output"
           elif [[ "$EVENT_NAME" == "merge_group" ]]; then
-            git diff --name-only -z "$MERGE_GROUP_BASE_SHA...$MERGE_GROUP_HEAD_SHA" -- . ':(exclude)modules/ability_system' > "$output"
+            git diff --name-only -z "$MERGE_GROUP_BASE_SHA...$MERGE_GROUP_HEAD_SHA" -- . ':(exclude)modules/ability_system' ':(exclude)modules/limboai' > "$output"
           elif [[ "$EVENT_NAME" == "push" && "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]]; then
-            git diff --name-only -z "$PUSH_BEFORE_SHA...$GITHUB_SHA" -- . ':(exclude)modules/ability_system' > "$output"
+            git diff --name-only -z "$PUSH_BEFORE_SHA...$GITHUB_SHA" -- . ':(exclude)modules/ability_system' ':(exclude)modules/limboai' > "$output"
           else
-            git ls-files -z -- . ':(exclude)modules/ability_system' > "$output"
+            git ls-files -z -- . ':(exclude)modules/ability_system' ':(exclude)modules/limboai' > "$output"
           fi
 
       - name: Style checks via prek

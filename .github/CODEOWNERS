@@ -293,3 +293,8 @@
 *.py                                          @godotengine/buildsystem
 SConstruct                                    @godotengine/buildsystem
 SCsub                                         @godotengine/buildsystem
+
+# Project-owned submodules
+/.github/CODEOWNERS                          @brunosrz
+/modules/ability_system                      @brunosrz
+/modules/limboai                             @brunosrz
