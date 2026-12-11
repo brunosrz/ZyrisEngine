@@ -31,6 +31,7 @@
 #include "virtual_button.h"
 
 #include "core/input/input.h"
+#include "core/object/class_db.h"
 #include "scene/resources/font.h"
 #include "scene/resources/style_box.h"
 #include "scene/resources/text_paragraph.h"

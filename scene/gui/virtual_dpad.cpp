@@ -31,6 +31,7 @@
 #include "virtual_dpad.h"
 
 #include "core/input/input.h"
+#include "core/object/class_db.h"
 #include "scene/resources/style_box_flat.h"
 #include "scene/theme/theme_db.h"
 

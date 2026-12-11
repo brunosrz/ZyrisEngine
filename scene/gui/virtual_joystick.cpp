@@ -32,6 +32,7 @@
 
 #include "core/config/engine.h"
 #include "core/input/input.h"
+#include "core/object/class_db.h"
 #include "scene/resources/style_box.h"
 #include "scene/resources/texture.h"
 #include "scene/theme/theme_db.h"
