@@ -40,9 +40,26 @@ jobs:
           exclude_submodules: true
           files_yaml_from_source_file: .github/changed_files.yml
 
+      - name: Prepare changed files for prek
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+        run: |
+          output="$RUNNER_TEMP/prek-changed-files.nul"
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            git diff --name-only -z "$PR_BASE_SHA...$GITHUB_SHA" -- . ':(exclude)modules/ability_system' > "$output"
+          elif [[ "$EVENT_NAME" == "merge_group" ]]; then
+            git diff --name-only -z "$MERGE_GROUP_BASE_SHA...$MERGE_GROUP_HEAD_SHA" -- . ':(exclude)modules/ability_system' > "$output"
+          elif [[ "$EVENT_NAME" == "push" && "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]]; then
+            git diff --name-only -z "$PUSH_BEFORE_SHA...$GITHUB_SHA" -- . ':(exclude)modules/ability_system' > "$output"
+          else
+            git ls-files -z -- . ':(exclude)modules/ability_system' > "$output"
+          fi
+
       - name: Style checks via prek
         uses: j178/prek-action@v2
-        env:
-          CHANGED_FILES: '"${{ steps.changed-files.outputs.everything_all_changed_files }}"' # Wrap with quotes to bookend internal quote separators.
         with:
-          extra-args: --files ${{ env.CHANGED_FILES }}
+          extra-args: --files0-from ${{ runner.temp }}/prek-changed-files.nul
