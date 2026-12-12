@@ -38,6 +38,7 @@
 #include "core/io/marshalls.h"
 #include "core/io/resource_loader.h"
 #include "core/io/resource_saver.h"
+#include "core/os/os.h"
 #include "core/os/time.h"
 #include "core/variant/variant_utility.h"
 #include "scene/main/node.h"
