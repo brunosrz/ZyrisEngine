@@ -1,6 +1,6 @@
 # Zyris Engine
 
-[![Zyris Version](https://img.shields.io/badge/Zyris-1.3--AbilitySystem-blue.svg)](https://github.com/godotengine/godot)
+[![Zyris Version](https://img.shields.io/badge/Zyris-1.3-blue.svg)](https://github.com/brunosrz/ZyrisEngine)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.txt)
 
 > [!TIP]
@@ -474,8 +474,8 @@ For the full list of Godot contributors, see [AUTHORS.md](AUTHORS.md) and [DONOR
 
 - **Godot Engine Official**: <https://godotengine.org>
 - **Godot GitHub**: <https://github.com/godotengine/godot>
-- **Zyris Repository**: <https://github.com/Kaffyn/ZyrisEngine>
-- **Issue Tracker**: <https://github.com/Kaffyn/ZyrisEngine/issues>
+- **Zyris Repository**: <https://github.com/brunosrz/ZyrisEngine>
+- **Issue Tracker**: <https://github.com/brunosrz/ZyrisEngine/issues>
 
 ---
 

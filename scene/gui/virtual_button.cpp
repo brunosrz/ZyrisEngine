@@ -31,11 +31,13 @@
 #include "virtual_button.h"
 
 #include "core/input/input.h"
+#include "core/object/class_db.h"
 #include "scene/resources/font.h"
 #include "scene/resources/style_box.h"
 #include "scene/resources/text_paragraph.h"
 #include "scene/resources/texture.h"
 #include "scene/theme/theme_db.h"
+#include "servers/rendering/rendering_server.h"
 
 // _notification is defined later in this file with the complete implementation
 void VirtualButton::pressed_state_changed() {

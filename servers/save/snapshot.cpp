@@ -30,6 +30,8 @@
 
 #include "snapshot.h"
 
+#include "core/object/class_db.h"
+
 void Snapshot::set_snapshot(const Dictionary &p_snapshot) {
 	data["snapshot"] = p_snapshot;
 }

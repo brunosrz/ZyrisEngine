@@ -1,9 +1,9 @@
 short_name = "zyris"
 name = "Zyris Engine"
 major = 4
-minor = 6
-patch = 0
+minor = 7
+patch = 2
 status = "stable"
 module_config = ""
 website = "https://zyrisengine.com"
-docs = "4.6"
+docs = "4.7"

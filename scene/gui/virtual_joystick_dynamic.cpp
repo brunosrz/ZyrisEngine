@@ -31,6 +31,7 @@
 #include "virtual_joystick_dynamic.h"
 
 #include "core/config/engine.h"
+#include "core/object/class_db.h"
 
 Vector2 VirtualJoystickDynamic::_get_effective_default_position() const {
 	return (default_position == Vector2()) ? (get_size() / 2.0f) : default_position;
